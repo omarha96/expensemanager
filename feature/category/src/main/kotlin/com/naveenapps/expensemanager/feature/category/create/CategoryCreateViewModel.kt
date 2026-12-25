@@ -1,10 +1,10 @@
 package com.naveenapps.expensemanager.feature.category.create
 
-import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.naveenapps.expensemanager.core.designsystem.R as DesignSystemR
+import com.naveenapps.expensemanager.core.common.R as CommonR
+import com.naveenapps.expensemanager.core.common.utils.defaultCategoryTitleRes
 import com.naveenapps.expensemanager.core.domain.usecase.category.AddCategoryUseCase
 import com.naveenapps.expensemanager.core.domain.usecase.category.DeleteCategoryUseCase
 import com.naveenapps.expensemanager.core.domain.usecase.category.FindCategoryByIdUseCase
@@ -16,9 +16,13 @@ import com.naveenapps.expensemanager.core.model.StoredIcon
 import com.naveenapps.expensemanager.core.model.TextFieldValue
 import com.naveenapps.expensemanager.core.navigation.AppComposeNavigator
 import com.naveenapps.expensemanager.core.navigation.ExpenseManagerArgsNames
+import com.naveenapps.expensemanager.core.repository.AnalyticsEvents
+import com.naveenapps.expensemanager.core.repository.AnalyticsParams
+import com.naveenapps.expensemanager.core.repository.AnalyticsRepository
 import com.naveenapps.expensemanager.core.repository.ImageStorageRepository
-import java.util.Calendar
+import com.naveenapps.expensemanager.core.repository.logFailure
 import java.util.UUID
+import kotlin.time.Clock
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +38,7 @@ class CategoryCreateViewModel(
     private val deleteCategoryUseCase: DeleteCategoryUseCase,
     private val imageStorageRepository: ImageStorageRepository,
     private val appComposeNavigator: AppComposeNavigator,
+    private val analyticsRepository: AnalyticsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -84,7 +89,7 @@ class CategoryCreateViewModel(
     }
 
     /** Destination Uri for the camera app to write a full-resolution capture into. */
-    fun createImageCaptureUri(): Uri = imageStorageRepository.createImageCaptureUri()
+    fun createImageCaptureUri(): String = imageStorageRepository.createImageCaptureUri()
 
     private fun updateCategoryInfo(category: Category?) {
         category?.let { categoryItem ->
@@ -96,7 +101,7 @@ class CategoryCreateViewModel(
                     icon = it.icon.copy(value = categoryItem.storedIcon.name),
                     color = it.color.copy(value = categoryItem.storedIcon.backgroundColor),
                     showDeleteButton = true,
-                    nameResId = categoryItem.titleResId,
+                    nameResId = defaultCategoryTitleRes(categoryItem.defaultKey),
                     customImagePath = categoryItem.storedIcon.customImagePath,
                 )
             }
@@ -119,13 +124,18 @@ class CategoryCreateViewModel(
     private fun deleteCategory() {
         viewModelScope.launch {
             category?.let { category ->
-                when (deleteCategoryUseCase.invoke(category)) {
+                when (val result = deleteCategoryUseCase.invoke(category)) {
                     is Resource.Error -> {
+                        analyticsRepository.logFailure(FAILED_DELETE, result.exception)
                         _state.update { it.copy(showDeleteDialog = false) }
-                        _errorMessage.send(DesignSystemR.string.error_delete_failed)
+                        _errorMessage.send(CommonR.string.error_delete_failed)
                     }
 
                     is Resource.Success -> {
+                        analyticsRepository.logEvent(
+                            AnalyticsEvents.CATEGORY_DELETED,
+                            mapOf(AnalyticsParams.TYPE to category.type.name.lowercase()),
+                        )
                         category.storedIcon.customImagePath?.let {
                             imageStorageRepository.deleteCategoryImage(it)
                         }
@@ -158,25 +168,39 @@ class CategoryCreateViewModel(
                 backgroundColor = color,
                 customImagePath = customImagePath,
             ),
-            createdOn = Calendar.getInstance().time,
-            updatedOn = Calendar.getInstance().time,
+            // Lists are ordered by creation date (newest first), so an edit keeps the original
+            // one; otherwise changing just the icon or colour moved the category to the top.
+            createdOn = this.category?.createdOn ?: Clock.System.now(),
+            updatedOn = Clock.System.now(),
             // Preserve the default-category marker across edits. Without this, saving any
             // change (even just icon/color) to a built-in category would silently strip its
-            // titleResId/defaultCategoryKey and permanently freeze its name in English.
-            titleResId = this.category?.titleResId,
+            // defaultKey and permanently freeze its name in English.
+            defaultKey = this.category?.defaultKey,
         )
 
         viewModelScope.launch {
             val previouslyPersistedImagePath = this@CategoryCreateViewModel.category?.storedIcon?.customImagePath
+            val isNew = this@CategoryCreateViewModel.category == null
             val response = if (this@CategoryCreateViewModel.category != null) {
                 updateCategoryUseCase(category)
             } else {
                 addCategoryUseCase(category)
             }
             when (response) {
-                is Resource.Error -> _errorMessage.send(DesignSystemR.string.error_save_failed)
+                is Resource.Error -> {
+                    analyticsRepository.logFailure(FAILED_SAVE, response.exception)
+                    _errorMessage.send(CommonR.string.error_save_failed)
+                }
 
                 is Resource.Success -> {
+                    analyticsRepository.logEvent(
+                        if (isNew) AnalyticsEvents.CATEGORY_CREATED else AnalyticsEvents.CATEGORY_EDITED,
+                        mapOf(
+                            AnalyticsParams.TYPE to type.name.lowercase(),
+                            // Own photo or one of the app's icons.
+                            AnalyticsParams.METHOD to if (customImagePath != null) "photo" else "icon",
+                        ),
+                    )
                     // The old persisted image is only safe to delete now that the new value has
                     // actually been written — deleting it earlier (e.g. the moment a replacement
                     // photo was picked) would leave a dangling reference if the user backed out
@@ -207,7 +231,7 @@ class CategoryCreateViewModel(
         _state.update { it.copy(icon = it.icon.copy(value = icon), customImagePath = null) }
     }
 
-    private fun onImagePicked(uri: Uri) {
+    private fun onImagePicked(uri: String) {
         viewModelScope.launch {
             val path = imageStorageRepository.saveCategoryImage(uri) ?: return@launch
             sessionCreatedImagePaths.add(path)
@@ -271,6 +295,9 @@ class CategoryCreateViewModel(
     }
 
     companion object {
+        private const val FAILED_SAVE = "category_save"
+        private const val FAILED_DELETE = "category_delete"
+
         private const val DEFAULT_COLOR = "#43A546"
         private const val DEFAULT_ICON = "ic_calendar"
     }

@@ -1,11 +1,9 @@
 package com.naveenapps.expensemanager.feature.account.create
 
-import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.naveenapps.expensemanager.core.common.R
-import com.naveenapps.expensemanager.core.designsystem.R as DesignSystemR
 import com.naveenapps.expensemanager.core.domain.usecase.account.AddAccountUseCase
 import com.naveenapps.expensemanager.core.domain.usecase.account.ArchiveAccountUseCase
 import com.naveenapps.expensemanager.core.domain.usecase.account.DeleteAccountUseCase
@@ -33,9 +31,10 @@ import com.naveenapps.expensemanager.core.repository.AnalyticsParams
 import com.naveenapps.expensemanager.core.repository.AnalyticsRepository
 import com.naveenapps.expensemanager.core.repository.ExchangeRateRepository
 import com.naveenapps.expensemanager.core.repository.ImageStorageRepository
+import com.naveenapps.expensemanager.core.repository.logFailure
 import com.naveenapps.expensemanager.core.settings.domain.repository.NumberFormatRepository
-import java.util.Calendar
 import java.util.UUID
+import kotlin.time.Clock
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -144,7 +143,7 @@ class AccountCreateViewModel(
         readAccountInfo(savedStateHandle.get<String>(ExpenseManagerArgsNames.ID))
     }
 
-    fun createImageCaptureUri(): Uri = imageStorageRepository.createImageCaptureUri()
+    fun createImageCaptureUri(): String = imageStorageRepository.createImageCaptureUri()
 
     private fun getAmountValue(
         amount: Double,
@@ -222,13 +221,18 @@ class AccountCreateViewModel(
     private fun deleteAccount() {
         viewModelScope.launch {
             account?.let { account ->
-                when (deleteAccountUseCase.invoke(account)) {
+                when (val result = deleteAccountUseCase.invoke(account)) {
                     is Resource.Error -> {
+                        analyticsRepository.logFailure(FAILED_DELETE, result.exception)
                         dismissDeleteDialog()
-                        _errorMessage.send(DesignSystemR.string.error_delete_failed)
+                        _errorMessage.send(R.string.error_delete_failed)
                     }
 
                     is Resource.Success -> {
+                        analyticsRepository.logEvent(
+                            AnalyticsEvents.ACCOUNT_DELETED,
+                            mapOf(AnalyticsParams.TYPE to account.type.name.lowercase()),
+                        )
                         account.storedIcon.customImagePath?.let {
                             imageStorageRepository.deleteAccountImage(it)
                         }
@@ -296,8 +300,8 @@ class AccountCreateViewModel(
             } else {
                 0.0
             },
-            createdOn = account?.createdOn ?: Calendar.getInstance().time,
-            updatedOn = Calendar.getInstance().time,
+            createdOn = account?.createdOn ?: Clock.System.now(),
+            updatedOn = Clock.System.now(),
             sequence = account?.sequence ?: Int.MAX_VALUE,
             currencyCode = accountCurrency!!.code,
         )
@@ -312,15 +316,16 @@ class AccountCreateViewModel(
                 updateAccountUseCase(account)
             }
             when (response) {
-                is Resource.Error -> _errorMessage.send(DesignSystemR.string.error_save_failed)
+                is Resource.Error -> {
+                    analyticsRepository.logFailure(FAILED_SAVE, response.exception)
+                    _errorMessage.send(R.string.error_save_failed)
+                }
 
                 is Resource.Success -> {
-                    if (isNewAccount) {
-                        analyticsRepository.logEvent(
-                            AnalyticsEvents.ACCOUNT_CREATED,
-                            mapOf(AnalyticsParams.TYPE to account.type.name.lowercase()),
-                        )
-                    }
+                    analyticsRepository.logEvent(
+                        if (isNewAccount) AnalyticsEvents.ACCOUNT_CREATED else AnalyticsEvents.ACCOUNT_EDITED,
+                        mapOf(AnalyticsParams.TYPE to account.type.name.lowercase()),
+                    )
                     if (previouslyPersistedImagePath != null &&
                         previouslyPersistedImagePath != customImagePath
                     ) {
@@ -358,7 +363,7 @@ class AccountCreateViewModel(
         composeNavigator.popBackStack()
     }
 
-    private fun onImagePicked(uri: Uri) {
+    private fun onImagePicked(uri: String) {
         viewModelScope.launch {
             val path = imageStorageRepository.saveAccountImage(uri) ?: return@launch
             sessionCreatedImagePaths.add(path)
@@ -499,6 +504,9 @@ class AccountCreateViewModel(
     }
 
     companion object {
+        private const val FAILED_SAVE = "account_save"
+        private const val FAILED_DELETE = "account_delete"
+
         private const val DEFAULT_COLOR = "#43A546"
         private const val DEFAULT_ICON = "account_balance"
     }

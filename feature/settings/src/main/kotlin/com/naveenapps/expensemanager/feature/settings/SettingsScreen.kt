@@ -1,29 +1,18 @@
 package com.naveenapps.expensemanager.feature.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.DashboardCustomize
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EditNotifications
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Info
@@ -31,54 +20,47 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.RateReview
-import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ScreenshotMonitor
-import androidx.compose.material.icons.outlined.SettingsApplications
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.naveenapps.designsystem.utils.AppPreviewsLightAndDarkMode
+import com.naveenapps.expensemanager.core.common.utils.AppShareLink
+import com.naveenapps.expensemanager.core.common.utils.shareAppMessage
+import com.naveenapps.expensemanager.core.common.utils.toDisplayDate
+import com.naveenapps.expensemanager.core.common.utils.toDisplayTime
+import com.naveenapps.expensemanager.core.designsystem.em.EmCard
+import com.naveenapps.expensemanager.core.designsystem.em.EmConfirm
+import com.naveenapps.expensemanager.core.designsystem.em.EmDivider
+import com.naveenapps.expensemanager.core.designsystem.em.EmPreviews
+import com.naveenapps.expensemanager.core.designsystem.em.EmScaffold
+import com.naveenapps.expensemanager.core.designsystem.em.EmSection
+import com.naveenapps.expensemanager.core.designsystem.em.EmSettingItem
+import com.naveenapps.expensemanager.core.designsystem.em.EmSettingTrailing
+import com.naveenapps.expensemanager.core.designsystem.em.EmSnackbarHostState
+import com.naveenapps.expensemanager.core.designsystem.em.EmTopBar
+import com.naveenapps.expensemanager.core.designsystem.em.EmTopBarNavigation
+import com.naveenapps.expensemanager.core.designsystem.theme.EmTheme
 import com.naveenapps.expensemanager.core.designsystem.theme.ExpenseManagerPreviewTheme
-import com.naveenapps.expensemanager.core.designsystem.ui.components.AppCardView
-import com.naveenapps.expensemanager.core.designsystem.ui.components.ExpenseManagerTopAppBar
-import com.naveenapps.expensemanager.core.designsystem.ui.components.SettingRow
-import com.naveenapps.expensemanager.core.designsystem.ui.components.SettingToggleRow
-import com.naveenapps.expensemanager.core.designsystem.ui.components.SettingsSection
 import com.naveenapps.expensemanager.core.designsystem.utils.ObserveAsEvents
 import com.naveenapps.expensemanager.core.model.Currency
 import com.naveenapps.expensemanager.core.repository.ShareRepository
+import com.naveenapps.expensemanager.core.settings.domain.model.DateFormatType
+import com.naveenapps.expensemanager.core.settings.domain.model.TimeFormatType
 import com.naveenapps.expensemanager.feature.language.LanguageDialogView
 import com.naveenapps.expensemanager.feature.theme.ThemeDialogView
+import kotlin.time.Clock
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -90,7 +72,7 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { EmSnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     fun showMessage(messageResId: Int) {
@@ -123,24 +105,16 @@ fun SettingsScreen(
 @Composable
 private fun SettingsScreenScaffoldView(
     state: SettingState,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    snackbarHostState: EmSnackbarHostState = remember { EmSnackbarHostState() },
     onAction: (SettingAction) -> Unit,
 ) {
     if (state.showDemoDataConfirmation) {
-        AlertDialog(
-            onDismissRequest = { onAction.invoke(SettingAction.DismissDemoData) },
-            title = { Text(text = stringResource(id = R.string.demo_data_confirm_title)) },
-            text = { Text(text = stringResource(id = R.string.demo_data_confirm_message)) },
-            confirmButton = {
-                TextButton(onClick = { onAction.invoke(SettingAction.ConfirmDemoData) }) {
-                    Text(text = stringResource(id = R.string.demo_data_confirm_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onAction.invoke(SettingAction.DismissDemoData) }) {
-                    Text(text = stringResource(id = android.R.string.cancel))
-                }
-            },
+        EmConfirm(
+            title = stringResource(id = R.string.demo_data_confirm_title),
+            message = stringResource(id = R.string.demo_data_confirm_message),
+            confirmText = stringResource(id = R.string.demo_data_confirm_action),
+            onConfirm = { onAction.invoke(SettingAction.ConfirmDemoData) },
+            onDismiss = { onAction.invoke(SettingAction.DismissDemoData) },
         )
     }
 
@@ -156,12 +130,12 @@ private fun SettingsScreenScaffoldView(
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    EmScaffold(
+        snackbarHostState = snackbarHostState,
         topBar = {
-            ExpenseManagerTopAppBar(
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationBackClick = {
+            EmTopBar(
+                navigation = EmTopBarNavigation.Back,
+                onNavigationClick = {
                     onAction.invoke(SettingAction.ClosePage)
                 },
                 title = stringResource(R.string.settings),
@@ -173,7 +147,7 @@ private fun SettingsScreenScaffoldView(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = EmTheme.spacing.lg),
             state = state,
             onAction = onAction,
         )
@@ -186,332 +160,166 @@ private fun SettingsScreenContent(
     state: SettingState,
     onAction: (SettingAction) -> Unit,
 ) {
+    // Four short groups. Values sit at the end of the row and only toggles keep a one-line
+    // explanation; everything set once and forgotten lives in Preferences.
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(EmTheme.spacing.lg),
     ) {
         Spacer(modifier = Modifier.height(0.dp))
 
-        // Personalization — shapes how the app looks and feels, so it comes first.
-        SettingsSection(title = stringResource(R.string.personalization)) {
-            AppCardView {
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.ShowThemeSelection) },
-                    title = stringResource(id = R.string.theme),
-                    subtitle = if (state.theme != null) {
-                        stringResource(id = state.theme.titleResId)
-                    } else {
-                        stringResource(id = R.string.system_default)
-                    },
+        EmSection(title = stringResource(R.string.general)) {
+            EmCard {
+                EmSettingItem(
                     icon = Icons.Outlined.Palette,
-                    showDivider = true,
+                    title = stringResource(id = R.string.theme),
+                    trailing = EmSettingTrailing.valueOrChevron(
+                        if (state.theme != null) {
+                            stringResource(id = state.theme.titleResId)
+                        } else {
+                            stringResource(id = R.string.system_default)
+                        },
+                    ),
+                    onClick = { onAction.invoke(SettingAction.ShowThemeSelection) },
                 )
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.ShowLanguageSelection) },
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.Language,
                     title = stringResource(
                         id = com.naveenapps.expensemanager.feature.language.R.string.language,
                     ),
-                    subtitle = if (state.locale != null) {
-                        stringResource(id = state.locale.titleResId)
-                    } else {
-                        stringResource(id = R.string.system_default)
-                    },
-                    icon = Icons.Outlined.Language,
-                    showDivider = true,
+                    trailing = EmSettingTrailing.valueOrChevron(
+                        if (state.locale != null) {
+                            stringResource(id = state.locale.titleResId)
+                        } else {
+                            stringResource(id = R.string.system_default)
+                        },
+                    ),
+                    onClick = { onAction.invoke(SettingAction.ShowLanguageSelection) },
                 )
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenCurrencyEdit) },
+                EmDivider()
+                DateAndTimeFormatItems(state = state, onAction = onAction)
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.Payments,
                     title = stringResource(id = R.string.currency),
-                    subtitle = "${state.currency.name} (${state.currency.symbol})",
-                    icon = Icons.Outlined.Payments,
-                    showDivider = true,
+                    trailing = EmSettingTrailing.valueOrChevron(state.currency.symbol),
+                    onClick = { onAction.invoke(SettingAction.OpenCurrencyEdit) },
                 )
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenExchangeMethod) },
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.Payments,
                     title = stringResource(id = R.string.exchange_method),
-                    subtitle = stringResource(id = R.string.exchange_method_subtitle),
-                    icon = Icons.Outlined.Payments,
+                    supporting = stringResource(id = R.string.exchange_method_subtitle),
+                    onClick = { onAction.invoke(SettingAction.OpenExchangeMethod) },
                 )
-            }
-        }
-
-        // Notifications
-        SettingsSection(title = stringResource(R.string.notifications)) {
-            AppCardView {
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenNotification) },
-                    title = stringResource(id = R.string.reminder_notification),
-                    subtitle = stringResource(id = R.string.selected_daily_reminder_time),
+                EmDivider()
+                EmSettingItem(
                     icon = Icons.Outlined.EditNotifications,
+                    title = stringResource(id = R.string.reminders),
+                    onClick = { onAction.invoke(SettingAction.OpenNotification) },
                 )
             }
         }
 
-        // Defaults — affects daily data entry, so it's promoted out of "Advanced".
-        SettingsSection(title = stringResource(R.string.defaults)) {
-            AppCardView {
-                if (state.accounts.isNotEmpty() && state.selectedAccount != null) {
-                    DropdownSettingItem(
-                        label = stringResource(id = R.string.default_account),
-                        selectedValue = state.selectedAccount.name,
-                        icon = Icons.Outlined.AccountBalance,
-                        items = state.accounts.map { it.name },
-                        onItemSelected = { index ->
-                            onAction.invoke(SettingAction.SelectAccount(state.accounts[index]))
-                        },
-                    )
-                }
-
-                if (state.expenseCategories.isNotEmpty() && state.selectedExpenseCategory != null) {
-                    DropdownSettingItem(
-                        label = stringResource(id = R.string.default_expense_category),
-                        selectedValue = state.selectedExpenseCategory.titleResId?.let {
-                            stringResource(it)
-                        } ?: state.selectedExpenseCategory.name,
-                        icon = Icons.AutoMirrored.Outlined.TrendingUp,
-                        items = state.expenseCategories.map {
-                            it.titleResId?.let { resId -> stringResource(resId) } ?: it.name
-                        },
-                        onItemSelected = { index ->
-                            onAction.invoke(SettingAction.SelectExpenseCategory(state.expenseCategories[index]))
-                        },
-                    )
-                }
-
-                if (state.incomeCategories.isNotEmpty() && state.selectedIncomeCategory != null) {
-                    DropdownSettingItem(
-                        label = stringResource(id = R.string.default_income_category),
-                        selectedValue = state.selectedIncomeCategory.titleResId?.let {
-                            stringResource(it)
-                        } ?: state.selectedIncomeCategory.name,
-                        icon = Icons.AutoMirrored.Outlined.TrendingDown,
-                        items = state.incomeCategories.map {
-                            it.titleResId?.let { resId -> stringResource(resId) } ?: it.name
-                        },
-                        onItemSelected = { index ->
-                            onAction.invoke(SettingAction.SelectIncomeCategory(state.incomeCategories[index]))
-                        },
-                    )
-                }
-                SettingToggleRow(
-                    title = stringResource(id = R.string.compact_summary),
-                    subtitle = stringResource(id = R.string.compact_summary_message),
-                    icon = Icons.Outlined.DashboardCustomize,
-                    checked = state.isCompactSummary,
-                    onCheckedChange = { onAction.invoke(SettingAction.ToggleCompactSummary) },
-                )
-            }
-        }
-
-        // Data & Backup
-        SettingsSection(title = stringResource(R.string.data_and_backup)) {
-            AppCardView {
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenRecurringTransactions) },
-                    title = stringResource(id = R.string.recurring_transactions_setting),
-                    subtitle = stringResource(id = R.string.recurring_transactions_setting_message),
-                    icon = Icons.Outlined.EventRepeat,
-                    showDivider = true,
-                )
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenExport) },
-                    title = stringResource(id = R.string.export),
-                    subtitle = stringResource(id = R.string.export_message),
-                    icon = Icons.Outlined.Upload,
-                    showDivider = true,
-                )
-                SettingRow(
-                    title = stringResource(id = R.string.backup),
-                    subtitle = stringResource(id = R.string.backup_setting_message),
+        EmSection(title = stringResource(R.string.your_data)) {
+            EmCard {
+                EmSettingItem(
                     icon = Icons.Outlined.Backup,
+                    title = stringResource(id = R.string.backup_and_restore),
                     onClick = { onAction.invoke(SettingAction.OpenBackup) },
-                    showDivider = true,
                 )
-                SettingRow(
-                    title = stringResource(id = R.string.restore),
-                    subtitle = stringResource(id = R.string.restore_setting_message),
-                    icon = Icons.Outlined.Restore,
-                    onClick = { onAction.invoke(SettingAction.OpenRestore) },
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.Upload,
+                    title = stringResource(id = R.string.export),
+                    onClick = { onAction.invoke(SettingAction.OpenExport) },
+                )
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.EventRepeat,
+                    title = stringResource(id = R.string.recurring_transactions_setting),
+                    onClick = { onAction.invoke(SettingAction.OpenRecurringTransactions) },
+                )
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.People,
+                    title = stringResource(id = R.string.debts_setting),
+                    supporting = stringResource(id = R.string.debts_setting_message),
+                    onClick = { onAction.invoke(SettingAction.OpenDebts) },
                 )
             }
         }
 
-        // Security
-        SettingsSection(title = stringResource(R.string.security)) {
-            AppCardView {
-                SettingToggleRow(
-                    title = stringResource(id = R.string.app_lock),
-                    subtitle = stringResource(id = R.string.app_lock_message),
+        EmSection(title = stringResource(R.string.security)) {
+            EmCard {
+                EmSettingItem(
                     icon = Icons.Outlined.Lock,
-                    checked = state.isAppLockEnabled,
-                    onCheckedChange = { onAction.invoke(SettingAction.ToggleAppLock) },
-                    showDivider = true,
+                    title = stringResource(id = R.string.app_lock),
+                    supporting = stringResource(id = R.string.app_lock_message),
+                    trailing = EmSettingTrailing.Toggle(state.isAppLockEnabled, { onAction.invoke(SettingAction.ToggleAppLock) }),
                 )
-                SettingToggleRow(
-                    title = stringResource(id = R.string.block_screenshots),
-                    subtitle = stringResource(id = R.string.block_screenshots_message),
+                EmDivider()
+                EmSettingItem(
                     icon = Icons.Outlined.ScreenshotMonitor,
-                    checked = state.isScreenshotBlocked,
-                    onCheckedChange = { onAction.invoke(SettingAction.ToggleScreenshotBlock) },
+                    title = stringResource(id = R.string.block_screenshots),
+                    supporting = stringResource(id = R.string.block_screenshots_message),
+                    trailing = EmSettingTrailing.Toggle(state.isScreenshotBlocked, { onAction.invoke(SettingAction.ToggleScreenshotBlock) }),
                 )
             }
         }
 
-        // Advanced — only the genuinely rare, set-once-and-forget items live behind this now.
-        SettingsSection(title = stringResource(R.string.advanced)) {
-            AppCardView {
-                SettingRow(
+        EmSection(title = stringResource(R.string.more)) {
+            EmCard {
+                EmSettingItem(
+                    icon = Icons.Outlined.Tune,
+                    title = stringResource(id = R.string.preferences),
+                    supporting = stringResource(id = R.string.preferences_message),
                     onClick = { onAction.invoke(SettingAction.OpenAdvancedSettings) },
-                    title = stringResource(id = R.string.advanced),
-                    subtitle = stringResource(id = R.string.advanced_config_message),
-                    icon = Icons.Outlined.SettingsApplications,
+                )
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.RateReview,
+                    title = stringResource(id = R.string.rate_us),
+                    onClick = { onAction.invoke(SettingAction.OpenRateUs) },
+                )
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.Share,
+                    title = stringResource(id = R.string.share_app),
+                    onClick = { onAction.invoke(SettingAction.ShareApp) },
+                )
+                EmDivider()
+                EmSettingItem(
+                    icon = Icons.Outlined.Info,
+                    title = stringResource(id = com.naveenapps.expensemanager.feature.about.R.string.about_us),
+                    onClick = { onAction.invoke(SettingAction.OpenAboutUs) },
                 )
             }
         }
 
         // Developer — debug builds only (no DemoDataRepository is bound in release).
         if (state.isDemoDataAvailable) {
-            SettingsSection(title = stringResource(R.string.developer)) {
-                AppCardView {
-                    SettingRow(
-                        onClick = { onAction.invoke(SettingAction.LoadDemoData) },
+            EmSection(title = stringResource(R.string.developer)) {
+                EmCard {
+                    EmSettingItem(
+                        icon = Icons.Outlined.BugReport,
                         title = stringResource(id = R.string.demo_data),
-                        subtitle = stringResource(
+                        supporting = stringResource(
                             id = if (state.isDemoDataLoading) R.string.demo_data_loading else R.string.demo_data_message,
                         ),
-                        icon = Icons.Outlined.BugReport,
+                        onClick = { onAction.invoke(SettingAction.LoadDemoData) },
                         enabled = !state.isDemoDataLoading,
                     )
                 }
             }
         }
 
-        // Support — informational, so it stays last.
-        SettingsSection(title = stringResource(R.string.support)) {
-            AppCardView {
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenRateUs) },
-                    title = stringResource(id = R.string.rate_us),
-                    subtitle = stringResource(id = R.string.rate_us_message),
-                    icon = Icons.Outlined.RateReview,
-                    showDivider = true,
-                )
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.ShareApp) },
-                    title = stringResource(id = R.string.share_app),
-                    subtitle = stringResource(id = R.string.share_app_message),
-                    icon = Icons.Outlined.Share,
-                    showDivider = true,
-                )
-                SettingRow(
-                    onClick = { onAction.invoke(SettingAction.OpenAboutUs) },
-                    title = stringResource(id = com.naveenapps.expensemanager.feature.about.R.string.about_us),
-                    subtitle = stringResource(id = R.string.about_the_app_information),
-                    icon = Icons.Outlined.Info,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(EmTheme.spacing.lg))
     }
 }
 
-// Moved here from AdvancedSettingsScreen along with the Defaults section it belongs to.
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DropdownSettingItem(
-    label: String,
-    selectedValue: String,
-    icon: ImageVector,
-    items: List<String>,
-    onItemSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        modifier = modifier.fillMaxWidth(),
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .clickable { expanded = true }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(40.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = selectedValue,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-        }
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            items.forEachIndexed { index, item ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = item,
-                            fontWeight = if (item == selectedValue) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                    },
-                    leadingIcon = if (item == selectedValue) {
-                        {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        onItemSelected(index)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-}
-
-@AppPreviewsLightAndDarkMode
+@EmPreviews
 @Composable
 fun SettingsScreenPreview() {
     ExpenseManagerPreviewTheme(padding = 0.dp) {
@@ -526,19 +334,47 @@ fun SettingsScreenPreview() {
     }
 }
 
-/** Play Store listing of the release app (not the ".debug" package a debug build runs as). */
-private const val PLAY_STORE_URL =
-    "https://play.google.com/store/apps/details?id=com.naveenapps.expensemanager"
-
-/** Word-of-mouth: share a short pitch plus the store link through any app. */
+/** Word-of-mouth: share a short pitch plus the store link (tagged as a Settings share). */
 private fun Context.shareApp() {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, getString(R.string.share_app_text, PLAY_STORE_URL))
+    shareAppMessage(
+        message = getString(R.string.share_app_text, AppShareLink.playStore(AppShareLink.MEDIUM_SETTINGS)),
+        chooserTitle = getString(R.string.share_app),
+    )
+}
+
+/**
+ * Settings → Date format and Time format. Each option is shown as an example (today's date, the
+ * current time), so the list needs no translating and month names follow the app's language.
+ */
+@Composable
+private fun DateAndTimeFormatItems(
+    state: SettingState,
+    onAction: (SettingAction) -> Unit,
+) {
+    val now = remember { Clock.System.now() }
+    val dateOptions = DateFormatType.entries
+    SelectionSettingItem(
+        label = stringResource(id = R.string.date_format),
+        selectedValue = now.toDisplayDate(state.dateFormat),
+        icon = Icons.Outlined.CalendarMonth,
+        items = dateOptions.map { now.toDisplayDate(it) },
+        onItemSelected = { index -> onAction.invoke(SettingAction.SelectDateFormat(dateOptions[index])) },
+    )
+    EmDivider()
+    val timeOptions = TimeFormatType.entries
+    val timeLabels = timeOptions.map { format ->
+        val name = when (format) {
+            TimeFormatType.SYSTEM -> stringResource(id = R.string.system_default)
+            TimeFormatType.TWELVE_HOUR -> stringResource(id = R.string.time_format_12_hour)
+            TimeFormatType.TWENTY_FOUR_HOUR -> stringResource(id = R.string.time_format_24_hour)
+        }
+        "$name (${now.toDisplayTime(format)})"
     }
-    try {
-        startActivity(Intent.createChooser(send, getString(R.string.share_app)))
-    } catch (_: ActivityNotFoundException) {
-        // Nothing can receive a share; ignore.
-    }
+    SelectionSettingItem(
+        label = stringResource(id = R.string.time_format),
+        selectedValue = timeLabels[timeOptions.indexOf(state.timeFormat)],
+        icon = Icons.Outlined.Schedule,
+        items = timeLabels,
+        onItemSelected = { index -> onAction.invoke(SettingAction.SelectTimeFormat(timeOptions[index])) },
+    )
 }

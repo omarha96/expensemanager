@@ -16,9 +16,8 @@ val SettingsViewModelModule = module {
             getCurrencyUseCase = get(),
             getCurrentThemeUseCase = get(),
             getCurrentLocaleUseCase = get(),
-            getAllAccountsUseCase = get(),
-            getAllCategoryUseCase = get(),
             settingsRepository = get(),
+            dateTimeFormatSettingRepository = get(),
             appComposeNavigator = get(),
             analyticsRepository = get(),
             // Only bound in debug builds.
@@ -29,6 +28,7 @@ val SettingsViewModelModule = module {
         AutoBackupViewModel(
             autoBackupRepository = get(),
             autoBackupScheduler = get(),
+            cloudBackupRepository = get(),
             appComposeNavigator = get(),
             analyticsRepository = get(),
         )
@@ -44,8 +44,11 @@ val SettingsViewModelModule = module {
     }
     viewModel {
         AdvancedSettingsViewModel(
+            getAllAccountsUseCase = get(),
+            getAllCategoryUseCase = get(),
             appComposeNavigator = get(),
             settingsRepository = get(),
+            analyticsRepository = get(),
         )
     }
     viewModel {
@@ -55,6 +58,7 @@ val SettingsViewModelModule = module {
             getCurrencyApiProfileUseCase = get(),
             getAllAccountsUseCase = get(),
             getCurrencyUseCase = get(),
+            numberFormatRepository = get(),
             appComposeNavigator = get(),
         )
     }

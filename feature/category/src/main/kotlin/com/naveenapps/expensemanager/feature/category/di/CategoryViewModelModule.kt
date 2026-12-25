@@ -23,12 +23,15 @@ val CategoryViewModelModule = module {
             deleteCategoryUseCase = get(),
             imageStorageRepository = get(),
             appComposeNavigator = get(),
+            analyticsRepository = get(),
         )
     }
     viewModel {
         CategoryListViewModel(
             getAllCategoryUseCase = get(),
             appComposeNavigator = get(),
+            settingsRepository = get(),
+            analyticsRepository = get(),
         )
     }
     viewModel {

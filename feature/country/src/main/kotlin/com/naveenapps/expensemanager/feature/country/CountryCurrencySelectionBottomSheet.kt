@@ -2,20 +2,17 @@ package com.naveenapps.expensemanager.feature.country
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.naveenapps.expensemanager.core.designsystem.ui.components.SafeModalBottomSheet
+import com.naveenapps.expensemanager.core.designsystem.em.EmModalSheet
+import com.naveenapps.expensemanager.core.designsystem.em.EmText
+import com.naveenapps.expensemanager.core.designsystem.theme.EmTheme
 import org.koin.androidx.compose.koinViewModel
 
 /**
  * @param message optional explanation shown above the list, for pickers whose purpose isn't
  * obvious from context (e.g. "which currency is this backup in?").
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CountryCurrencySelectionBottomSheet(
     modifier: Modifier = Modifier,
@@ -23,17 +20,16 @@ fun CountryCurrencySelectionBottomSheet(
     onEvent: (CountrySelectionEvent) -> Unit,
     countryListViewModel: CountryListViewModel = koinViewModel(),
 ) {
-    SafeModalBottomSheet(
+    EmModalSheet(
         onDismissRequest = {
             onEvent.invoke(CountrySelectionEvent.Dismiss)
         },
     ) {
         Column {
             if (message != null) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                EmText(
+                    modifier = Modifier.padding(horizontal = EmTheme.spacing.lg, vertical = EmTheme.spacing.sm),
                     text = message,
-                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
             CountryCurrencyListAndSearchView(

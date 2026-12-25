@@ -1,7 +1,7 @@
 package com.naveenapps.expensemanager.feature.settings
 
-import com.naveenapps.expensemanager.core.model.Account
-import com.naveenapps.expensemanager.core.model.Category
+import com.naveenapps.expensemanager.core.settings.domain.model.DateFormatType
+import com.naveenapps.expensemanager.core.settings.domain.model.TimeFormatType
 
 sealed class SettingAction {
 
@@ -31,21 +31,13 @@ sealed class SettingAction {
 
     data object DismissLanguageSelection : SettingAction()
 
-    // Defaults section (moved here from AdvancedSettingAction)
-    data class SelectAccount(val account: Account) : SettingAction()
-
-    data class SelectExpenseCategory(val category: Category) : SettingAction()
-
-    data class SelectIncomeCategory(val category: Category) : SettingAction()
-
-    data object ToggleCompactSummary : SettingAction()
-
     // Data & Backup section
     data object OpenRecurringTransactions : SettingAction()
 
-    data object OpenBackup : SettingAction()
+    data object OpenDebts : SettingAction()
 
-    data object OpenRestore : SettingAction()
+    /** Backup & restore: the backup screen, which also links to restoring. */
+    data object OpenBackup : SettingAction()
 
     // Security section
     data object ToggleAppLock : SettingAction()
@@ -58,4 +50,8 @@ sealed class SettingAction {
     data object ConfirmDemoData : SettingAction()
 
     data object DismissDemoData : SettingAction()
+
+    data class SelectDateFormat(val format: DateFormatType) : SettingAction()
+
+    data class SelectTimeFormat(val format: TimeFormatType) : SettingAction()
 }

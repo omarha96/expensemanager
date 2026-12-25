@@ -9,7 +9,11 @@ import com.naveenapps.expensemanager.core.model.DateRangeType
 import com.naveenapps.expensemanager.core.model.Resource
 import com.naveenapps.expensemanager.core.model.TextFieldValue
 import com.naveenapps.expensemanager.core.model.isCustom
-import java.util.Date
+import com.naveenapps.expensemanager.core.repository.AnalyticsEvents
+import com.naveenapps.expensemanager.core.repository.AnalyticsParams
+import com.naveenapps.expensemanager.core.repository.AnalyticsRepository
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +27,7 @@ class DateFilterViewModel(
     getDateRangeUseCase: GetDateRangeUseCase,
     private val getAllDateRangeUseCase: GetAllDateRangeUseCase,
     private val saveDateRangeUseCase: SaveDateRangeUseCase,
+    private val analyticsRepository: AnalyticsRepository,
 ) : ViewModel() {
 
     private val _event = Channel<DateFilterEvent>()
@@ -36,12 +41,12 @@ class DateFilterViewModel(
                 onValueChange = this::setFilterType,
             ),
             fromDate = TextFieldValue(
-                value = Date(),
+                value = Clock.System.now(),
                 valueError = false,
                 onValueChange = this::setFromDate,
             ),
             toDate = TextFieldValue(
-                value = Date(),
+                value = Clock.System.now(),
                 valueError = false,
                 onValueChange = this::setToDate,
             ),
@@ -107,7 +112,7 @@ class DateFilterViewModel(
                         it.type == selectedFilter
                     }.let { it ->
                         it.firstOrNull()?.dateRanges?.map {
-                            Date(it)
+                            Instant.fromEpochMilliseconds(it)
                         }
                     }
                 }
@@ -117,13 +122,17 @@ class DateFilterViewModel(
                     selectedFilter,
                     customRanges,
                 )
+                analyticsRepository.logEvent(
+                    AnalyticsEvents.DATE_RANGE_CHANGED,
+                    mapOf(AnalyticsParams.TYPE to selectedFilter.name.lowercase()),
+                )
             }
 
             _event.send(DateFilterEvent.Saved)
         }
     }
 
-    private fun setFromDate(date: Date) {
+    private fun setFromDate(date: Instant) {
         _state.update {
             it.copy(
                 showDateFilter = false,
@@ -132,7 +141,7 @@ class DateFilterViewModel(
         }
     }
 
-    private fun setToDate(date: Date) {
+    private fun setToDate(date: Instant) {
         _state.update {
             it.copy(
                 showDateFilter = false,
@@ -144,6 +153,9 @@ class DateFilterViewModel(
     fun processAction(action: DateFilterAction) {
         when (action) {
             DateFilterAction.Save -> save()
+
+            // Close without saving (Cancel used to save the selection too).
+            DateFilterAction.Cancel -> viewModelScope.launch { _event.send(DateFilterEvent.Saved) }
 
             DateFilterAction.DismissDateSelection -> {
                 _state.update { it.copy(showDateFilter = false) }

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.naveenapps.expensemanager.core.common.utils.DateRangeText
 import com.naveenapps.expensemanager.core.designsystem.ui.utils.UiText
 import com.naveenapps.expensemanager.core.domain.usecase.settings.export.ExportFileUseCase
 import com.naveenapps.expensemanager.core.domain.usecase.settings.filter.daterange.GetDateRangeUseCase
@@ -15,6 +16,7 @@ import com.naveenapps.expensemanager.core.navigation.AppComposeNavigator
 import com.naveenapps.expensemanager.core.repository.AnalyticsEvents
 import com.naveenapps.expensemanager.core.repository.AnalyticsParams
 import com.naveenapps.expensemanager.core.repository.AnalyticsRepository
+import com.naveenapps.expensemanager.core.repository.logFailure
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,13 +52,14 @@ class ExportViewModel(
 
     init {
         getDateRangeUseCase.invoke().map { dateRange ->
+            val description = DateRangeText.description(dateRange)
             _state.update {
                 it.copy(
                     selectedDateRange = dateRange.type,
-                    selectedDateRangeText = if (dateRange.description.isBlank()) {
+                    selectedDateRangeText = if (description.isBlank()) {
                         UiText.StringResource(R.string.all)
                     } else {
-                        UiText.DynamicString(dateRange.description)
+                        UiText.DynamicString(description)
                     },
                 )
             }
@@ -95,6 +98,10 @@ class ExportViewModel(
             )
             when (response) {
                 is Resource.Error -> {
+                    analyticsRepository.logFailure(
+                        "export_${_state.value.fileType.name.lowercase()}",
+                        response.exception,
+                    )
                     _event.send(
                         ExportEvent.Error(
                             UiText.StringResource(R.string.export_error_message),

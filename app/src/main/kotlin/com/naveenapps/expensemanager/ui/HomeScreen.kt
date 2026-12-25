@@ -9,16 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,18 +21,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.naveenapps.expensemanager.core.designsystem.ui.components.SingleLineText
+import com.naveenapps.expensemanager.core.designsystem.em.EmFab
+import com.naveenapps.expensemanager.core.designsystem.em.EmNavigationBar
+import com.naveenapps.expensemanager.core.designsystem.em.EmNavigationBarItem
+import com.naveenapps.expensemanager.core.designsystem.em.EmScaffold
 import com.naveenapps.expensemanager.core.designsystem.utils.BackHandler
 import com.naveenapps.expensemanager.core.navigation.ExpenseManagerScreens
 import com.naveenapps.expensemanager.core.repository.ActivityComponentProvider
 import com.naveenapps.expensemanager.feature.about.AboutScreen
+import com.naveenapps.expensemanager.feature.about.licenses.OpenSourceLicenseDetailScreen
+import com.naveenapps.expensemanager.feature.about.licenses.OpenSourceLicensesScreen
 import com.naveenapps.expensemanager.feature.account.create.AccountCreateScreen
 import com.naveenapps.expensemanager.feature.account.list.AccountListScreen
 import com.naveenapps.expensemanager.feature.account.reorder.AccountReOrderScreen
@@ -54,9 +50,14 @@ import com.naveenapps.expensemanager.feature.category.list.CategoryListScreen
 import com.naveenapps.expensemanager.feature.category.transaction.CategoryTransactionTabScreen
 import com.naveenapps.expensemanager.feature.currency.CurrencyCustomiseScreen
 import com.naveenapps.expensemanager.feature.dashboard.DashboardScreen
+import com.naveenapps.expensemanager.feature.dashboard.customise.DashboardReOrderScreen
+import com.naveenapps.expensemanager.feature.dashboard.notifications.NotificationCentreScreen
+import com.naveenapps.expensemanager.feature.debt.entry.DebtEntryScreen
+import com.naveenapps.expensemanager.feature.debt.list.DebtListScreen
+import com.naveenapps.expensemanager.feature.debt.person.DebtPersonScreen
 import com.naveenapps.expensemanager.feature.export.ExportScreen
 import com.naveenapps.expensemanager.feature.onboarding.OnboardingScreen
-import com.naveenapps.expensemanager.feature.onboarding.into.IntroScreen
+import com.naveenapps.expensemanager.feature.onboarding.flow.OnboardingFlowScreen
 import com.naveenapps.expensemanager.feature.reminder.ReminderScreen
 import com.naveenapps.expensemanager.feature.settings.SettingsScreen
 import com.naveenapps.expensemanager.feature.settings.advanced.AdvancedSettingsScreen
@@ -64,12 +65,17 @@ import com.naveenapps.expensemanager.feature.settings.autobackup.AutoBackupScree
 import com.naveenapps.expensemanager.feature.settings.currencyapi.CurrencyApiProfileScreen
 import com.naveenapps.expensemanager.feature.settings.exchangemethod.ExchangeMethodScreen
 import com.naveenapps.expensemanager.feature.settings.restore.RestoreScreen
-import com.naveenapps.expensemanager.feature.transaction.R as TransactionR
 import com.naveenapps.expensemanager.feature.transaction.create.TransactionCreateScreen
 import com.naveenapps.expensemanager.feature.transaction.list.TransactionListScreen
 import com.naveenapps.expensemanager.feature.transaction.recurring.RecurringTransactionsScreen
 import com.naveenapps.expensemanager.feature.transaction.recurring.edit.RecurringTransactionEditScreen
+import com.naveenapps.expensemanager.feature.transaction.resources.Res as TransactionRes
+import com.naveenapps.expensemanager.feature.transaction.resources.add_transaction
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+/** New installs get the guided flow; false brings back the single setup screen. */
+private const val USE_GUIDED_ONBOARDING = true
 
 @Composable
 fun HomePageNavHostContainer(
@@ -88,11 +94,12 @@ fun HomePageNavHostContainer(
 fun NavGraphBuilder.expenseManagerNavigation(
     componentProvider: ActivityComponentProvider,
 ) {
-    composable<ExpenseManagerScreens.IntroScreen> {
-        IntroScreen(componentProvider.getShareRepository())
-    }
     composable<ExpenseManagerScreens.Onboarding> {
-        OnboardingScreen(componentProvider.getShareRepository())
+        if (USE_GUIDED_ONBOARDING) {
+            OnboardingFlowScreen(componentProvider.getShareRepository())
+        } else {
+            OnboardingScreen(componentProvider.getShareRepository())
+        }
     }
     composable<ExpenseManagerScreens.Home> {
         HomeScreen()
@@ -117,6 +124,15 @@ fun NavGraphBuilder.expenseManagerNavigation(
     }
     composable<ExpenseManagerScreens.RecurringTransactionEdit> {
         RecurringTransactionEditScreen()
+    }
+    composable<ExpenseManagerScreens.DebtList> {
+        DebtListScreen()
+    }
+    composable<ExpenseManagerScreens.DebtPerson> {
+        DebtPersonScreen()
+    }
+    composable<ExpenseManagerScreens.DebtEntry> {
+        DebtEntryScreen()
     }
     composable<ExpenseManagerScreens.TransactionList> {
         TransactionListScreen(showBackNavigationIcon = true)
@@ -164,6 +180,12 @@ fun NavGraphBuilder.expenseManagerNavigation(
     composable<ExpenseManagerScreens.AboutUsScreen> {
         AboutScreen(componentProvider.getShareRepository())
     }
+    composable<ExpenseManagerScreens.OpenSourceLicenses> {
+        OpenSourceLicensesScreen()
+    }
+    composable<ExpenseManagerScreens.OpenSourceLicenseDetail> {
+        OpenSourceLicenseDetailScreen()
+    }
     composable<ExpenseManagerScreens.AdvancedSettingsScreen> {
         AdvancedSettingsScreen()
     }
@@ -176,6 +198,12 @@ fun NavGraphBuilder.expenseManagerNavigation(
     composable<ExpenseManagerScreens.AccountReOrderScreen> {
         AccountReOrderScreen()
     }
+    composable<ExpenseManagerScreens.DashboardReOrder> {
+        DashboardReOrderScreen()
+    }
+    composable<ExpenseManagerScreens.NotificationCentre> {
+        NotificationCentreScreen()
+    }
 }
 
 @Composable
@@ -185,6 +213,7 @@ fun HomeScreen(
     val context = LocalActivity.current
 
     val homeScreenBottomBarItems by viewModel.homeScreenBottomBarItems.collectAsStateWithLifecycle()
+    val landingTab by viewModel.landingTab.collectAsStateWithLifecycle()
 
     val appContext = LocalContext.current
 
@@ -213,23 +242,20 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         // Never force the reminder on and never show the system dialog cold. If we can already
         // notify, only reschedule (which respects a reminder the user switched off). Otherwise
-        // the explainer below asks once: after the first saved transaction, or on arriving here
-        // with nothing logged yet.
+        // the explainer below asks once, right after the first saved transaction.
         if (canNotify) {
             viewModel.restartReminderIfEnabled()
         }
     }
 
-    val showFirstSaveCelebration by viewModel.showFirstSaveCelebration.collectAsStateWithLifecycle()
+    val firstSavePending by viewModel.firstSavePending.collectAsStateWithLifecycle()
 
-    if (showFirstSaveCelebration) {
-        LaunchedEffect(Unit) { viewModel.onFirstSaveCelebrationShown() }
-        FirstSaveCelebrationSheet(
-            onAddAnother = viewModel::onFirstSaveAddAnother,
-            onDone = viewModel::onFirstSaveDone,
-        )
-    } else if (shouldOfferReminderPrimer && !canNotify) {
-        // Never stacked on the celebration; the reminder sheet waits until it's dismissed.
+    // After the first expense there's nothing to ask when notifications are already allowed.
+    LaunchedEffect(firstSavePending, canNotify) {
+        if (firstSavePending && canNotify) viewModel.onFirstSaveNothingToAsk()
+    }
+
+    if (shouldOfferReminderPrimer && !canNotify) {
         LaunchedEffect(Unit) { viewModel.onReminderPrimerShown() }
         ReminderPrimerSheet(
             onTurnOn = {
@@ -241,16 +267,22 @@ fun HomeScreen(
     }
 
     BackHandler {
-        if (homeScreenBottomBarItems != HomeScreenBottomBarItems.Home) {
-            viewModel.setUISystem(HomeScreenBottomBarItems.Home)
+        // Back goes to the tab the app opens on (Home unless changed in Settings), then exits.
+        val startTab = landingTab ?: HomeScreenBottomBarItems.Home
+        if (homeScreenBottomBarItems != startTab) {
+            viewModel.setUISystem(startTab)
         } else {
             context?.finish()
         }
     }
 
-    Scaffold(
+    // Until the "Open the app on" setting has loaded (a few ms; DataStore is already warm from
+    // the splash screen), draw nothing rather than flash Home before switching tabs.
+    if (landingTab == null) return
+
+    EmScaffold(
         bottomBar = {
-            NavigationBar {
+            EmNavigationBar {
                 HomeScreenBottomBarItems.entries.forEach { uiSystem ->
                     HomeTabItem(uiSystem, homeScreenBottomBarItems == uiSystem) {
                         viewModel.setUISystem(uiSystem)
@@ -262,20 +294,13 @@ fun HomeScreen(
             // One "add transaction" button above the bar, bottom-right where people expect it.
             // Analysis has nothing to add and its charts run to the bottom, so it's left out.
             if (homeScreenBottomBarItems != HomeScreenBottomBarItems.Analysis) {
-                FloatingActionButton(
+                EmFab(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = stringResource(TransactionRes.string.add_transaction),
                     onClick = viewModel::openAddTransaction,
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(TransactionR.string.add_transaction),
-                    )
-                }
+                )
             }
         },
-        floatingActionButtonPosition = FabPosition.End,
     ) { paddingValues ->
         Column(
             modifier = Modifier.padding(
@@ -309,16 +334,10 @@ private fun RowScope.HomeTabItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    NavigationBarItem(
+    EmNavigationBarItem(
         selected = selected,
         onClick = onClick,
-        icon = {
-            Icon(
-                painterResource(item.iconResourceID),
-                stringResource(item.labelResourceID),
-            )
-        },
-        // One line that shrinks to fit, instead of wrapping "Transac / tion" at large font sizes.
-        label = { SingleLineText(text = stringResource(item.labelResourceID)) },
+        painter = painterResource(item.iconResourceID),
+        label = stringResource(item.labelResourceID),
     )
 }
