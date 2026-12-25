@@ -45,8 +45,28 @@ jobs:
       - name: Assemble debug (compiles every module)
         run: ./gradlew assembleDebug
 
+      # Re-sign with the fork's permanent key so every build installs as an update.
+      - name: Sign debug APK
+        env:
+          KS_B64: ${{ secrets.EXPENSEMANAGER_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.EXPENSEMANAGER_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.EXPENSEMANAGER_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.EXPENSEMANAGER_KEY_PASSWORD }}
+          EXPECTED_SHA256: 094082f44c92d238854c26f2e7290f14767ba8e1a4018ac99e27cee2a4edca8e
+        run: |
+          set -euo pipefail
+          [ -n "$KS_B64" ] || { echo "::error::EXPENSEMANAGER_KEYSTORE_BASE64 missing; APKs could not update in place."; exit 1; }
+          ks="$RUNNER_TEMP/expensemanager.jks"
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KS_B64" | base64 -d > "$ks"
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            "$signer" sign --ks "$ks" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS "$apk"
+            "$signer" verify --print-certs "$apk" | tee certs.txt
+            grep -q "$EXPECTED_SHA256" certs.txt
+          done
+
       - name: Upload debug APK
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
